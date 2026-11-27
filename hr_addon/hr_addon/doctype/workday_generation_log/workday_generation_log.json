@@ -1,7 +1,7 @@
 {
  "actions": [],
- "autoname": "format:WDL-{####}",
- "creation": "2025-12-04 12:00:00",
+ "autoname": "naming_series:",
+ "creation": "2025-12-04 10:39:32.611913",
  "doctype": "DocType",
  "editable_grid": 1,
  "engine": "InnoDB",
@@ -25,6 +25,17 @@
   "error_log"
  ],
  "fields": [
+  {
+   "default": "WGL-.YYYY.-.MM.-",
+   "fieldname": "naming_series",
+   "fieldtype": "Select",
+   "label": "Series",
+   "no_copy": 1,
+   "options": "WGL-.YYYY.-.MM.-",
+   "print_hide": 1,
+   "read_only": 1,
+   "reqd": 1
+  },
   {
    "fieldname": "execution_info_section",
    "fieldtype": "Section Break",
@@ -133,11 +144,11 @@
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-07-17 23:31:15.503354",
+ "modified": "2026-11-27 10:44:22.438251",
  "modified_by": "Administrator",
  "module": "HR Addon",
  "name": "Workday Generation Log",
- "naming_rule": "Expression (old style)",
+ "naming_rule": "By \"Naming Series\" field",
  "owner": "Administrator",
  "permissions": [
   {

@@ -1,7 +1,7 @@
 {
  "actions": [],
  "autoname": "naming_series:",
- "creation": "2024-12-05 10:00:00",
+ "creation": "2024-12-05 10:39:32.224681",
  "doctype": "DocType",
  "editable_grid": 1,
  "engine": "InnoDB",
@@ -40,6 +40,17 @@
   "traceback"
  ],
  "fields": [
+  {
+   "default": "WCL-.YYYY.-.MM.-",
+   "fieldname": "naming_series",
+   "fieldtype": "Select",
+   "label": "Series",
+   "no_copy": 1,
+   "options": "WCL-.YYYY.-.MM.-",
+   "print_hide": 1,
+   "read_only": 1,
+   "reqd": 1
+  },
   {
    "fieldname": "employee",
    "fieldtype": "Link",
@@ -225,7 +236,7 @@
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-07-17 23:30:36.471189",
+ "modified": "2026-11-27 10:44:30.197138",
  "modified_by": "Administrator",
  "module": "HR Addon",
  "name": "Workday Creation Log",

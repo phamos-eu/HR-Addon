@@ -32,6 +32,17 @@
  ],
  "fields": [
   {
+   "default": "WD-.YYYY.-.MM.-",
+   "fieldname": "naming_series",
+   "fieldtype": "Select",
+   "label": "Series",
+   "no_copy": 1,
+   "options": "WD-.YYYY.-.MM.-",
+   "print_hide": 1,
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
    "fieldname": "employee",
    "fieldtype": "Link",
    "label": "Employee",
@@ -164,7 +175,7 @@
   }
  ],
  "links": [],
- "modified": "2026-11-03 15:20:52.216468",
+ "modified": "2026-11-27 10:44:08.122413",
  "modified_by": "Administrator",
  "module": "HR Addon",
  "name": "Workday",
