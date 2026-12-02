@@ -10,6 +10,7 @@ from hrms.hr.doctype.leave_application.leave_application import InsufficientLeav
 
 from hr_addon.overrides.custom_leave_application import (
 	HrAddonLeaveApplication,
+	_with_half_day_holidays,
 	get_first_half_day_holiday,
 	reduce_leave_days_for_half_day_holidays,
 )
@@ -120,6 +121,31 @@ class TestHalfDayHolidayLeaveDays(FrappeTestCase):
 		doc = self._leave_application()
 		with self.assertRaises(InsufficientLeaveBalanceError):
 			doc.validate_balance_leaves()
+
+	# Used Leaves recounts with no half-day flag when the stored total is a whole number.
+	# 24.12 and 31.12 must still each count as 0.5, so 5 working days stay 4.
+	@patch(
+		"hr_addon.overrides.custom_leave_application.get_half_day_holiday_dates",
+		return_value=[date(2026, 12, 24), date(2026, 12, 31)],
+	)
+	def test_balance_recount_keeps_both_half_days_when_total_is_whole(self, _mock_dates):
+		count = _with_half_day_holidays(lambda *args, **kwargs: 5)
+		self.assertEqual(
+			count("HR-EMP-00001", "Erholungsurlaub", "2026-12-24", "2026-12-31", 0, None),
+			4,
+		)
+
+	# The same recount with only the first half day already applied still drops 31.12.
+	@patch(
+		"hr_addon.overrides.custom_leave_application.get_half_day_holiday_dates",
+		return_value=[date(2026, 12, 24), date(2026, 12, 31)],
+	)
+	def test_balance_recount_drops_the_second_half_day_holiday(self, _mock_dates):
+		count = _with_half_day_holidays(lambda *args, **kwargs: 4.5)
+		self.assertEqual(
+			count("HR-EMP-00001", "Erholungsurlaub", "2026-12-24", "2026-12-31", 1, "2026-12-24"),
+			4,
+		)
 
 	# No half-day holiday leaves the HRMS day count unchanged.
 	@patch(

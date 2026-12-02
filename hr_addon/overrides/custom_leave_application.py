@@ -59,12 +59,49 @@ def leave_day_is_half(day, half_day=0, half_day_date=None, single_day=False, hal
 	return bool(single_day)
 
 
+def _with_half_day_holidays(original):
+	"""Count every Half Day Holiday. Used Leaves recalculates through this HRMS function."""
+
+	def get_number_of_leave_days(
+		employee, leave_type, from_date, to_date, half_day=None, half_day_date=None, holiday_list=None
+	):
+		days = original(
+			employee, leave_type, from_date, to_date, half_day, half_day_date, holiday_list
+		)
+		return reduce_leave_days_for_half_day_holidays(
+			days, employee, leave_type, from_date, to_date, half_day, half_day_date
+		)
+
+	get_number_of_leave_days._counts_half_day_holidays = True
+	return get_number_of_leave_days
+
+
+def install_half_day_holiday_day_count():
+	import hrms.hr.doctype.leave_application.leave_application as leave_application
+
+	current = leave_application.get_number_of_leave_days
+	if getattr(current, "_counts_half_day_holidays", False):
+		return
+	leave_application.get_number_of_leave_days = _with_half_day_holidays(current)
+
+
+@frappe.whitelist()
+def get_allocated_leaves(employee, date):
+	"""Allocated Leaves for the form, with every Half Day Holiday counted as 0.5."""
+	install_half_day_holiday_day_count()
+	from hrms.hr.doctype.leave_application.leave_application import get_leave_details
+
+	return get_leave_details(employee, date).get("leave_allocation") or {}
+
+
 @frappe.whitelist()
 def get_total_leave_days(employee, leave_type, from_date, to_date, half_day=None, half_day_date=None):
 	"""HRMS leave days, then 0.5 for each other Half Day Holiday."""
 	from hrms.hr.doctype.leave_application.leave_application import get_number_of_leave_days
 
 	days = get_number_of_leave_days(employee, leave_type, from_date, to_date, half_day, half_day_date)
+	if getattr(get_number_of_leave_days, "_counts_half_day_holidays", False) is True:
+		return days
 	return reduce_leave_days_for_half_day_holidays(
 		days, employee, leave_type, from_date, to_date, half_day, half_day_date
 	)
@@ -302,3 +339,6 @@ class HrAddonLeaveApplication(LeaveApplication):
 			doc = frappe.get_doc("Attendance", row.name)
 			doc.flags.ignore_permissions = True
 			doc.cancel()
+
+
+install_half_day_holiday_day_count()
