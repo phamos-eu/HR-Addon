@@ -77,21 +77,18 @@ def _with_half_day_holidays(original):
 
 
 def install_half_day_holiday_day_count():
+	"""Wrap the HRMS day count so every Half Day Holiday counts as 0.5.
+
+	HRMS calls this function when it writes the ledger and when it recounts Used Leaves.
+	A patch made only when this module is imported is missing in a worker that never
+	loaded it, so hooks.py also runs this before every request and background job.
+	"""
 	import hrms.hr.doctype.leave_application.leave_application as leave_application
 
 	current = leave_application.get_number_of_leave_days
 	if getattr(current, "_counts_half_day_holidays", False):
 		return
 	leave_application.get_number_of_leave_days = _with_half_day_holidays(current)
-
-
-@frappe.whitelist()
-def get_allocated_leaves(employee, date):
-	"""Allocated Leaves for the form, with every Half Day Holiday counted as 0.5."""
-	install_half_day_holiday_day_count()
-	from hrms.hr.doctype.leave_application.leave_application import get_leave_details
-
-	return get_leave_details(employee, date).get("leave_allocation") or {}
 
 
 @frappe.whitelist()
@@ -203,6 +200,16 @@ class HrAddonLeaveApplication(LeaveApplication):
 					or not leave_balance_for_consumption
 				):
 					self.show_insufficient_balance_message(leave_balance_for_consumption)
+
+	def create_leave_ledger_entry(self, submit=True):
+		"""Write the ledger with every Half Day Holiday counted.
+
+		With a carry-forward expiry or two allocations, HRMS counts the ledger days
+		again instead of using Total Leave Days. Unwrapped, that count halves only
+		Half Day Date, so 24.12-31.12 was written as -4.5 while the leave is 4.
+		"""
+		install_half_day_holiday_day_count()
+		super().create_leave_ledger_entry(submit)
 
 	def set_first_half_day_holiday(self):
 		"""Store the first Half Day Holiday in Half Day Date. Other half days stay in the day count."""
