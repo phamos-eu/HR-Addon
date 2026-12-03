@@ -1,29 +1,3 @@
-function show_allocated_leaves(frm) {
-	if (cint(frm.doc.docstatus) !== 0 || !frm.doc.employee) {
-		return;
-	}
-	const date = frm.doc.from_date || frm.doc.posting_date;
-	if (!date) {
-		return;
-	}
-	const employee = frm.doc.employee;
-	frappe.call({
-		method: "hr_addon.overrides.custom_leave_application.get_allocated_leaves",
-		args: { employee, date },
-		callback(r) {
-			if (frm.doc.employee !== employee || !r.message) {
-				return;
-			}
-			$("div.form-dashboard-section.custom").remove();
-			frm.dashboard.add_section(
-				frappe.render_template("leave_application_dashboard", { data: r.message }),
-				__("Allocated Leaves")
-			);
-			frm.dashboard.show();
-		},
-	});
-}
-
 function set_unfiltered_leave_type_query(frm) {
 	frm.set_query("leave_type", () => {
 		const filters = {};
@@ -39,28 +13,24 @@ frappe.ui.form.on("Leave Application", {
 		set_unfiltered_leave_type_query(frm);
 		frm.trigger("set_first_half_day_holiday");
 		frm.trigger("update_overtime_leave_balance_indicator");
-		show_allocated_leaves(frm);
 	},
 
 	employee(frm) {
 		set_unfiltered_leave_type_query(frm);
 		frm.trigger("set_first_half_day_holiday");
 		frm.trigger("update_overtime_leave_balance_indicator");
-		show_allocated_leaves(frm);
 	},
 
 	from_date(frm) {
 		set_unfiltered_leave_type_query(frm);
 		frm.trigger("set_first_half_day_holiday");
 		frm.trigger("update_overtime_leave_balance_indicator");
-		show_allocated_leaves(frm);
 	},
 
 	to_date(frm) {
 		set_unfiltered_leave_type_query(frm);
 		frm.trigger("set_first_half_day_holiday");
 		frm.trigger("update_overtime_leave_balance_indicator");
-		show_allocated_leaves(frm);
 	},
 
 	leave_type(frm) {
