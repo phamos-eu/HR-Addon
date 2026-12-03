@@ -4,6 +4,10 @@
 from datetime import date
 from unittest.mock import patch
 
+import frappe
+import hrms.hr.doctype.leave_application.leave_application as hrms_leave_application
+from hrms.hr.doctype.leave_application.leave_application import LeaveApplication
+
 from frappe.tests.utils import FrappeTestCase
 
 from hrms.hr.doctype.leave_application.leave_application import InsufficientLeaveBalanceError
@@ -12,6 +16,7 @@ from hr_addon.overrides.custom_leave_application import (
 	HrAddonLeaveApplication,
 	_with_half_day_holidays,
 	get_first_half_day_holiday,
+	install_half_day_holiday_day_count,
 	reduce_leave_days_for_half_day_holidays,
 )
 
@@ -159,3 +164,40 @@ class TestHalfDayHolidayLeaveDays(FrappeTestCase):
 			),
 			5,
 		)
+
+
+class TestHalfDayHolidayDayCountInstall(FrappeTestCase):
+	def setUp(self):
+		install_half_day_holiday_day_count()
+		self.wrapped = hrms_leave_application.get_number_of_leave_days
+		self.original = self.wrapped.__closure__[0].cell_contents
+
+	def tearDown(self):
+		hrms_leave_application.get_number_of_leave_days = self.wrapped
+
+	# A worker that never loaded the override still has the plain HRMS count.
+	# The ledger must be written with the wrapped count, or 24.12-31.12 becomes -4.5.
+	def test_ledger_entry_is_written_with_the_wrapped_count(self):
+		hrms_leave_application.get_number_of_leave_days = self.original
+		seen = []
+
+		def record(doc, submit=True):
+			seen.append(
+				getattr(hrms_leave_application.get_number_of_leave_days, "_counts_half_day_holidays", False)
+			)
+
+		doc = frappe.new_doc("Leave Application")
+		with patch.object(LeaveApplication, "create_leave_ledger_entry", record):
+			doc.create_leave_ledger_entry(submit=True)
+		self.assertEqual(seen, [True])
+
+	# The request and job hooks call this repeatedly. It must wrap only once.
+	def test_install_wraps_only_once(self):
+		install_half_day_holiday_day_count()
+		install_half_day_holiday_day_count()
+		self.assertIs(hrms_leave_application.get_number_of_leave_days, self.wrapped)
+
+	def test_hooks_install_before_requests_and_jobs(self):
+		method = "hr_addon.overrides.custom_leave_application.install_half_day_holiday_day_count"
+		self.assertIn(method, frappe.get_hooks("before_request", app_name="hr_addon"))
+		self.assertIn(method, frappe.get_hooks("before_job", app_name="hr_addon"))
