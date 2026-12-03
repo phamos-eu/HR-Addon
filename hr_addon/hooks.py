@@ -73,3 +73,8 @@ scheduler_events = {
 override_doctype_class = {
 	"Leave Application": "hr_addon.overrides.custom_leave_application.HrAddonLeaveApplication",
 }
+
+# Count every Half Day Holiday in the HRMS day count in every web worker and
+# background job, not only in a process that happened to load the override.
+before_request = ["hr_addon.overrides.custom_leave_application.install_half_day_holiday_day_count"]
+before_job = ["hr_addon.overrides.custom_leave_application.install_half_day_holiday_day_count"]
