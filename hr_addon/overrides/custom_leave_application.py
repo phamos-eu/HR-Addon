@@ -6,7 +6,6 @@ from hrms.hr.doctype.leave_application.leave_application import LeaveApplication
 from hrms.hr.utils import get_holiday_dates_for_employee
 
 
-@frappe.whitelist()
 def get_half_day_holiday_dates(from_date, to_date, employee=None, leave_type=None):
 	"""Half Day Holidays in the leave range that are not already full holidays."""
 	if not from_date or not to_date:
@@ -91,7 +90,6 @@ def install_half_day_holiday_day_count():
 	leave_application.get_number_of_leave_days = _with_half_day_holidays(current)
 
 
-@frappe.whitelist()
 def get_total_leave_days(employee, leave_type, from_date, to_date, half_day=None, half_day_date=None):
 	"""HRMS leave days, then 0.5 for each other Half Day Holiday."""
 	from hrms.hr.doctype.leave_application.leave_application import get_number_of_leave_days
@@ -104,17 +102,10 @@ def get_total_leave_days(employee, leave_type, from_date, to_date, half_day=None
 	)
 
 
-@frappe.whitelist()
 def get_first_half_day_holiday(from_date, to_date, employee=None, leave_type=None):
 	"""Earliest Half Day Holiday in the leave range, for the Half Day Date field."""
 	dates = get_half_day_holiday_dates(from_date, to_date, employee, leave_type)
 	return dates[0] if dates else None
-
-
-@frappe.whitelist()
-def get_half_day_holiday_in_leave(from_date, to_date, employee=None, leave_type=None):
-	"""Same as get_first_half_day_holiday. Kept so an already open form can call it."""
-	return get_first_half_day_holiday(from_date, to_date, employee, leave_type)
 
 
 def reduce_leave_days_for_half_day_holidays(
@@ -213,6 +204,9 @@ class HrAddonLeaveApplication(LeaveApplication):
 
 	def set_first_half_day_holiday(self):
 		"""Store the first Half Day Holiday in Half Day Date. Other half days stay in the day count."""
+		# No such Employee: HRMS validate gives its own message instead of a TypeError here.
+		if not self.employee or not frappe.db.exists("Employee", self.employee):
+			return
 		first = get_first_half_day_holiday(
 			self.from_date, self.to_date, self.employee, self.leave_type
 		)
