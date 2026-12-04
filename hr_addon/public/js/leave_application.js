@@ -16,6 +16,11 @@ frappe.ui.form.on("Leave Application", {
 	},
 
 	employee(frm) {
+		// A pasted line break or spaces is not an Employee: clear the field.
+		if (frm.doc.employee && !String(frm.doc.employee).trim()) {
+			frm.set_value("employee", "");
+			return;
+		}
 		set_unfiltered_leave_type_query(frm);
 		frm.trigger("set_first_half_day_holiday");
 		frm.trigger("update_overtime_leave_balance_indicator");
@@ -74,7 +79,7 @@ frappe.ui.form.on("Leave Application", {
 		const to_date = frm.doc.to_date;
 
 		frappe.call({
-			method: "hr_addon.overrides.custom_leave_application.get_first_half_day_holiday",
+			method: "hr_addon.overrides.leave_application_api.get_first_half_day_holiday",
 			args: {
 				from_date,
 				to_date,
@@ -115,7 +120,7 @@ frappe.ui.form.on("Leave Application", {
 		const leave_type = frm.doc.leave_type;
 
 		frappe.call({
-			method: "hr_addon.overrides.custom_leave_application.get_half_day_holiday_dates",
+			method: "hr_addon.overrides.leave_application_api.get_half_day_holiday_dates",
 			args: {
 				from_date,
 				to_date,
@@ -163,7 +168,7 @@ frappe.ui.form.on("Leave Application", {
 		}
 
 		frappe.call({
-			method: "hr_addon.overrides.custom_leave_application.get_total_leave_days",
+			method: "hr_addon.overrides.leave_application_api.get_total_leave_days",
 			args: {
 				employee: frm.doc.employee,
 				leave_type: frm.doc.leave_type,

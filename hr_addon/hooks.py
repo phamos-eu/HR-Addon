@@ -78,3 +78,13 @@ override_doctype_class = {
 # background job, not only in a process that happened to load the override.
 before_request = ["hr_addon.overrides.custom_leave_application.install_half_day_holiday_day_count"]
 before_job = ["hr_addon.overrides.custom_leave_application.install_half_day_holiday_day_count"]
+
+# HRMS Leave Application form calls: an empty or unknown Employee (e.g. a pasted line break)
+# returns no data instead of a TypeError. A real Employee goes to HRMS unchanged.
+override_whitelisted_methods = {
+	"hrms.hr.doctype.leave_application.leave_application.get_leave_details": "hr_addon.overrides.leave_application_api.get_leave_details",
+	"hrms.hr.doctype.leave_application.leave_application.get_leave_approver": "hr_addon.overrides.leave_application_api.get_leave_approver",
+	"hrms.hr.doctype.leave_application.leave_application.get_leave_approver_and_mandatory": "hr_addon.overrides.leave_application_api.get_leave_approver_and_mandatory",
+	"hrms.hr.doctype.leave_application.leave_application.get_leave_balance_on": "hr_addon.overrides.leave_application_api.get_leave_balance_on",
+	"hrms.hr.doctype.leave_application.leave_application.get_number_of_leave_days": "hr_addon.overrides.leave_application_api.get_number_of_leave_days",
+}
